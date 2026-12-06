@@ -2,6 +2,7 @@ package mil.tron.commonapi.repository;
 
 import mil.tron.commonapi.dto.kpi.ServiceMetricDto;
 import mil.tron.commonapi.entity.HttpLogEntry;
+import mil.tron.commonapi.entity.dashboard.AppSourceErrorLogEntry;
 import mil.tron.commonapi.entity.dashboard.EntityAccessor;
 import mil.tron.commonapi.entity.kpi.UserWithRequestCount;
 
@@ -121,16 +122,16 @@ public interface HttpLogsRepository extends JpaRepository<HttpLogEntry, UUID> {
      * 
      * @param startDate date to search from
      * @param endDate date to search to
-     * @return list of entries that target app gateway (app sources)
+     * @return requested urls of entries that target app gateway (app sources)
      */
-    @Query(value = "SELECT h"
+    @Query(value = "SELECT h.requestedUrl"
        		+ " FROM"
        		+ " HttpLogEntry h"
        		+ " WHERE"
        		+ " h.requestedUrl LIKE '%/api/v_/app/%'"
        		+ " AND h.requestTimestamp BETWEEN :startDate and :endDate"
        		+ " AND h.statusCode BETWEEN 200 and 299")
-    List<HttpLogEntry> getAppSourceUsage(Date startDate, Date endDate);
+    List<String> getAppSourceUsage(Date startDate, Date endDate);
     
     /**
      * Gets all entries that have error (status code between 400 and 599) requests going to app gate (app sources).
@@ -143,14 +144,14 @@ public interface HttpLogsRepository extends JpaRepository<HttpLogEntry, UUID> {
      * 
      * @param startDate date to search from
      * @param endDate date to search to
-     * @return list of entries that target app gateway (app sources)
+     * @return requested url and status code of entries that target app gateway (app sources)
      */
-    @Query(value = "SELECT h"
+    @Query(value = "SELECT h.requestedUrl AS requestedUrl, h.statusCode AS statusCode"
        		+ " FROM"
        		+ " HttpLogEntry h"
        		+ " WHERE"
        		+ " h.requestedUrl LIKE '%/api/v_/app/%'"
        		+ " AND h.requestTimestamp BETWEEN :startDate and :endDate"
        		+ " AND h.statusCode BETWEEN 400 and 599")
-    List<HttpLogEntry> getAppSourceErrorUsage(Date startDate, Date endDate);
+    List<AppSourceErrorLogEntry> getAppSourceErrorUsage(Date startDate, Date endDate);
 }

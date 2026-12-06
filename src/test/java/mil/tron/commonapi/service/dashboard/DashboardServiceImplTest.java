@@ -24,7 +24,7 @@ import mil.tron.commonapi.dto.dashboard.AppSourceUsageResponseDto;
 import mil.tron.commonapi.dto.dashboard.EntityAccessorDto;
 import mil.tron.commonapi.dto.dashboard.EntityAccessorResponseDto;
 import mil.tron.commonapi.dto.dashboard.ResponseDto;
-import mil.tron.commonapi.entity.HttpLogEntry;
+import mil.tron.commonapi.entity.dashboard.AppSourceErrorLogEntry;
 import mil.tron.commonapi.entity.dashboard.EntityAccessor;
 import mil.tron.commonapi.exception.BadRequestException;
 import mil.tron.commonapi.repository.HttpLogsRepository;
@@ -221,17 +221,10 @@ class DashboardServiceImplTest {
 		// Tuesday, July 20, 2021 0:00:00
 		Date endDate = new Date(1626739200000L);
 		
-		HttpLogEntry entry1 = HttpLogEntry.builder()
-				.requestedUrl("http://localhost:8888/api/v2/app/testApp/test_ep")
-				.build();
-		HttpLogEntry entry2 = HttpLogEntry.builder()
-				.requestedUrl("http://localhost:8888/api/v2/app/testApp/test_ep_2")
-				.build();
-		HttpLogEntry entry3 = HttpLogEntry.builder()
-				.requestedUrl("http://localhost:8888/api/v2/app/testApp2/ep")
-				.build();
-		
-		Mockito.when(httpLogsRepo.getAppSourceUsage(Mockito.any(), Mockito.any())).thenReturn(List.of(entry1, entry2, entry3));
+		Mockito.when(httpLogsRepo.getAppSourceUsage(Mockito.any(), Mockito.any())).thenReturn(List.of(
+				"http://localhost:8888/api/v2/app/testApp/test_ep",
+				"http://localhost:8888/api/v2/app/testApp/test_ep_2",
+				"http://localhost:8888/api/v2/app/testApp2/ep"));
 		
 		AppSourceUsageDto testApp = AppSourceUsageDto.builder()
 				.name("testApp")
@@ -315,18 +308,9 @@ class DashboardServiceImplTest {
 		// Tuesday, July 20, 2021 0:00:00
 		Date endDate = new Date(1626739200000L);
 		
-		HttpLogEntry entry1 = HttpLogEntry.builder()
-				.requestedUrl("http://localhost:8888/api/v2/app/testApp/test_ep")
-				.statusCode(503)
-				.build();
-		HttpLogEntry entry2 = HttpLogEntry.builder()
-				.requestedUrl("http://localhost:8888/api/v2/app/testApp/test_ep_2")
-				.statusCode(503)
-				.build();
-		HttpLogEntry entry3 = HttpLogEntry.builder()
-				.requestedUrl("http://localhost:8888/api/v2/app/testApp/test_ep_2")
-				.statusCode(400)
-				.build();
+		AppSourceErrorLogEntry entry1 = errorLogEntry("http://localhost:8888/api/v2/app/testApp/test_ep", 503);
+		AppSourceErrorLogEntry entry2 = errorLogEntry("http://localhost:8888/api/v2/app/testApp/test_ep_2", 503);
+		AppSourceErrorLogEntry entry3 = errorLogEntry("http://localhost:8888/api/v2/app/testApp/test_ep_2", 400);
 		
 		Mockito.when(httpLogsRepo.getAppSourceErrorUsage(Mockito.any(), Mockito.any())).thenReturn(List.of(entry1, entry2, entry3));
 		
@@ -352,5 +336,12 @@ class DashboardServiceImplTest {
 				.build();
 		
 		assertThat(dashboardService.getAppSourceErrorUsage(startDate, endDate)).usingRecursiveComparison().ignoringCollectionOrder().isEqualTo(response);
+	}
+
+	private AppSourceErrorLogEntry errorLogEntry(String requestedUrl, int statusCode) {
+		AppSourceErrorLogEntry entry = Mockito.mock(AppSourceErrorLogEntry.class);
+		Mockito.when(entry.getRequestedUrl()).thenReturn(requestedUrl);
+		Mockito.when(entry.getStatusCode()).thenReturn(statusCode);
+		return entry;
 	}
 }

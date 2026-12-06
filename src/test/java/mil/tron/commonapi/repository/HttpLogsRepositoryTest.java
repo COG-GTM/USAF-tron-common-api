@@ -246,12 +246,8 @@ class HttpLogsRepositoryTest {
 	void getAppSourceUsage_shouldReturn_containingOnlySuccessfulEntriesToAppGatewayEndpoint() {
 		var appSourceUsage = repo.getAppSourceUsage(startDate, endDate);
 		assertThat(appSourceUsage)
-			.hasSize(appSourceEntriesSuccess.size())
-			.allMatch(entry -> {
-				int status = entry.getStatusCode();
-				
-				return entry.getRequestedUrl().startsWith(APP_GATEWAY_BASE_URL) && status >= 200 && status < 300;
-			});
+			.containsExactlyInAnyOrderElementsOf(appSourceEntriesSuccess.stream().map(HttpLogEntry::getRequestedUrl).collect(Collectors.toList()))
+			.allMatch(url -> url.startsWith(APP_GATEWAY_BASE_URL));
 	}
 	
 	@Test
