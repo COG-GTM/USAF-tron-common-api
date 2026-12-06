@@ -244,14 +244,31 @@ class HttpLogsRepositoryTest {
 	
 	@Test
 	void getAppSourceUsage_shouldReturn_containingOnlySuccessfulEntriesToAppGatewayEndpoint() {
+		HttpLogEntry successOnly = HttpLogEntry.builder()
+				.id(UUID.randomUUID())
+				.statusCode(201)
+				.requestTimestamp(logDate)
+				.requestedUrl(APP_GATEWAY_BASE_URL + "/success-only-app-source/ep")
+				.timeTakenMs(10L)
+				.build();
+		HttpLogEntry failOnly = HttpLogEntry.builder()
+				.id(UUID.randomUUID())
+				.statusCode(500)
+				.requestTimestamp(logDate)
+				.requestedUrl(APP_GATEWAY_BASE_URL + "/fail-only-app-source/ep")
+				.timeTakenMs(10L)
+				.build();
+		repo.saveAll(List.of(successOnly, failOnly));
+		
+		List<String> expectedUrls = Stream.concat(appSourceEntriesSuccess.stream(), Stream.of(successOnly))
+				.map(HttpLogEntry::getRequestedUrl)
+				.collect(Collectors.toList());
+		
 		var appSourceUsage = repo.getAppSourceUsage(startDate, endDate);
 		assertThat(appSourceUsage)
-			.hasSize(appSourceEntriesSuccess.size())
-			.allMatch(entry -> {
-				int status = entry.getStatusCode();
-				
-				return entry.getRequestedUrl().startsWith(APP_GATEWAY_BASE_URL) && status >= 200 && status < 300;
-			});
+			.containsExactlyInAnyOrderElementsOf(expectedUrls)
+			.doesNotContain(failOnly.getRequestedUrl())
+			.allMatch(url -> url.startsWith(APP_GATEWAY_BASE_URL));
 	}
 	
 	@Test

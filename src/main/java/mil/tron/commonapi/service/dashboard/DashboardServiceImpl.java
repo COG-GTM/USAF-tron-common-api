@@ -19,7 +19,7 @@ import mil.tron.commonapi.dto.dashboard.AppSourceUsageDto;
 import mil.tron.commonapi.dto.dashboard.AppSourceUsageResponseDto;
 import mil.tron.commonapi.dto.dashboard.EntityAccessorDto;
 import mil.tron.commonapi.dto.dashboard.EntityAccessorResponseDto;
-import mil.tron.commonapi.entity.HttpLogEntry;
+import mil.tron.commonapi.entity.dashboard.AppSourceErrorLogEntry;
 import mil.tron.commonapi.entity.dashboard.EntityAccessor;
 import mil.tron.commonapi.exception.BadRequestException;
 import mil.tron.commonapi.repository.HttpLogsRepository;
@@ -103,10 +103,10 @@ public class DashboardServiceImpl implements DashboardService {
 		
 		validateDates(startDate, endDate, now);
 		
-		List<HttpLogEntry> appSourceUsage = this.httpLogsRepo.getAppSourceUsage(startDate, endDate);
+		List<String> appSourceUsage = this.httpLogsRepo.getAppSourceUsage(startDate, endDate);
 
 		Map<String, Long> appSourceUsageCount = appSourceUsage.stream()
-				.collect(Collectors.groupingBy(entry -> getAppSourceNameFromRequestUrl(entry.getRequestedUrl()), Collectors.counting()));
+				.collect(Collectors.groupingBy(this::getAppSourceNameFromRequestUrl, Collectors.counting()));
 		
 		// Remove empty string from the map as this references request urls that
 		// App Source names could not be extracted from.
@@ -134,11 +134,11 @@ public class DashboardServiceImpl implements DashboardService {
 		
 		validateDates(startDate, endDate, now);
 		
-		List<HttpLogEntry> appSourceErrorUsage = this.httpLogsRepo.getAppSourceErrorUsage(startDate, endDate);
+		List<AppSourceErrorLogEntry> appSourceErrorUsage = this.httpLogsRepo.getAppSourceErrorUsage(startDate, endDate);
 		
 		Map<String, Map<Integer, Long>> appSourceErrorUsageCount = appSourceErrorUsage.stream()
 				.collect(Collectors.groupingBy(entry -> getAppSourceNameFromRequestUrl(entry.getRequestedUrl()),
-						Collectors.groupingBy(HttpLogEntry::getStatusCode, Collectors.counting())));
+						Collectors.groupingBy(AppSourceErrorLogEntry::getStatusCode, Collectors.counting())));
 		
 		// Remove empty string from the map as this references request urls that
 		// App Source names could not be extracted from.
